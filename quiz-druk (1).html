@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz o Druku 3D</title>
+<style>
+  /* Reset i podstawowe style */
+  * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  body { background: #f5f5f7; color: #1d1d1f; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+  .container { width: 90%; max-width: 700px; background: #fff; border-radius: 16px; box-shadow: 0 20px 40px rgba(0,0,0,0.1); padding: 40px; transition: all 0.3s ease; }
+  h1 { font-size: 2rem; margin-bottom: 20px; text-align: center; font-weight: 600; }
+  .question { font-size: 1.3rem; margin-bottom: 25px; opacity: 0; transform: translateY(20px); transition: all 0.3s ease; }
+  .options { list-style: none; }
+  .options li { background: #f5f5f7; margin: 10px 0; padding: 15px 20px; border-radius: 12px; cursor: pointer; transition: all 0.3s ease; border: 1px solid #d1d1d6; }
+  .options li:hover { background: #e5e5ea; transform: translateX(5px); }
+  .options li.selected { background: #0071e3; color: #fff; border-color: #0071e3; }
+  .navigation { display: flex; justify-content: space-between; margin-top: 30px; }
+  .btn { padding: 12px 25px; border-radius: 12px; border: none; cursor: pointer; font-weight: 600; transition: all 0.3s ease; }
+  .btn:hover { opacity: 0.9; }
+  .btn-next { background: #0071e3; color: #fff; }
+  .btn-prev { background: #d1d1d6; color: #1d1d1f; }
+  .result { text-align: center; font-size: 1.5rem; margin-top: 20px; opacity: 0; transform: translateY(20px); transition: all 0.5s ease; }
+  /* Animacja */
+  .show { opacity: 1 !important; transform: translateY(0) !important; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>Quiz o Druku 3D</h1>
+  <div id="quiz">
+    <div class="question"></div>
+    <ul class="options"></ul>
+    <div class="navigation">
+      <button class="btn btn-prev" id="prevBtn">Poprzednie</button>
+      <button class="btn btn-next" id="nextBtn">Dalej</button>
+    </div>
+  </div>
+  <div class="result" id="result"></div>
+</div>
+
+<script>
+const quizData = [
+  { q: "Czym jest druk 3D?", options: ["Metodą obróbki skrawaniem", "Procesem wytwarzania obiektów warstwa po warstwie", "Techniką formowania metalu na gorąco"], answer: 1 },
+  { q: "Najpopularniejsza technologia druku 3D stosowana w drukarkach domowych to:", options: ["SLA", "SLS", "FDM"], answer: 2 },
+  { q: "Jak nazywa się materiał stosowany w drukarkach FDM?", options: ["Żywica", "Filament", "Proszek"], answer: 1 },
+  { q: "Który z materiałów jest biodegradowalny?", options: ["ABS", "PLA", "Nylon"], answer: 1 },
+  { q: "Co oznacza skrót STL?", options: ["Standard Tool Layer", "Stereolithography", "Solid Technical Language"], answer: 1 },
+  { q: "Jaką funkcję pełni stół roboczy w drukarce 3D?", options: ["Chłodzi wydruk", "Utrzymuje model podczas druku", "Topi filament"], answer: 1 },
+  { q: "Co to jest slicer?", options: ["Część mechaniczna drukarki", "Program do projektowania modeli 3D", "Program przygotowujący model do druku"], answer: 2 },
+  { q: "Jaką jednostką określa się średnicę filamentu?", options: ["Milimetry", "Cale", "Piksele"], answer: 0 },
+  { q: "Standardowa średnica filamentu to:", options: ["1,00 mm", "1,75 mm", "5,00 mm"], answer: 1 },
+  { q: "Co oznacza pojęcie „support”?", options: ["Wzmocnienie modelu", "Podpory drukowane pod nawisy", "Rodzaj filamentu"], answer: 1 },
+  { q: "Która technologia wykorzystuje żywicę światłoutwardzalną?", options: ["FDM", "SLS", "SLA"], answer: 2 },
+  { q: "Co wpływa na jakość wydruku 3D?", options: ["Kolor filamentu", "Wysokość warstwy", "Marka drukarki"], answer: 1 },
+  { q: "Czym jest infill?", options: ["Zewnętrzną powierzchnią modelu", "Wypełnieniem wnętrza modelu", "Błędem druku"], answer: 1 },
+  { q: "Jakie zastosowanie ma druk 3D w medycynie?", options: ["Druk żywności", "Produkcja implantów i protez", "Obróbka zdjęć RTG"], answer: 1 },
+  { q: "Co oznacza pojęcie „warstwa” w druku 3D?", options: ["Jednorazowy cykl drukowania", "Pojedynczy poziomy przekrój modelu", "Rodzaj materiału"], answer: 1 },
+  { q: "Jak nazywa się element podający filament do dyszy?", options: ["Ekstruder", "Hotend", "Wentylator"], answer: 0 },
+  { q: "Który format pliku jest najczęściej używany w druku 3D?", options: ["JPG", "STL", "DOCX"], answer: 1 },
+  { q: "Co może spowodować odklejanie się wydruku od stołu?", options: ["Zbyt niska temperatura stołu", "Zbyt wysoka prędkość wentylatora", "Obie odpowiedzi są poprawne"], answer: 2 },
+  { q: "Jaką funkcję pełni dysza (nozzle)?", options: ["Chłodzi filament", "Nakłada stopiony materiał", "Przechowuje filament"], answer: 1 },
+  { q: "Która z branż intensywnie wykorzystuje druk 3D?", options: ["Lotnictwo", "Rolnictwo", "Księgowość"], answer: 0 }
+];
+
+let currentQuestion = 0;
+let score = 0;
+let userAnswers = [];
+
+const questionEl = document.querySelector('.question');
+const optionsEl = document.querySelector('.options');
+const prevBtn = document.getElementById('prevBtn');
+const nextBtn = document.getElementById('nextBtn');
+const resultEl = document.getElementById('result');
+
+function loadQuestion() {
+  const q = quizData[currentQuestion];
+  questionEl.textContent = q.q;
+  questionEl.classList.remove('show');
+  setTimeout(() => questionEl.classList.add('show'), 10);
+  
+  optionsEl.innerHTML = '';
+  q.options.forEach((option, i) => {
+    const li = document.createElement('li');
+    li.textContent = option;
+    if(userAnswers[currentQuestion] === i) li.classList.add('selected');
+    li.addEventListener('click', () => selectOption(i, li));
+    optionsEl.appendChild(li);
+  });
+
+  prevBtn.style.display = currentQuestion === 0 ? 'none' : 'inline-block';
+  nextBtn.textContent = currentQuestion === quizData.length - 1 ? 'Zakończ' : 'Dalej';
+}
+
+function selectOption(index, element) {
+  userAnswers[currentQuestion] = index;
+  Array.from(optionsEl.children).forEach(li => li.classList.remove('selected'));
+  element.classList.add('selected');
+}
+
+nextBtn.addEventListener('click', () => {
+  if(userAnswers[currentQuestion] == null) return alert('Wybierz odpowiedź!');
+  currentQuestion++;
+  if(currentQuestion < quizData.length) loadQuestion();
+  else showResult();
+});
+
+prevBtn.addEventListener('click', () => {
+  currentQuestion--;
+  loadQuestion();
+});
+
+function showResult() {
+  quiz.style.display = 'none';
+  score = userAnswers.reduce((acc, ans, idx) => ans === quizData[idx].answer ? acc + 1 : acc, 0);
+  resultEl.textContent = `Twój wynik: ${score} / ${quizData.length}`;
+  resultEl.classList.add('show');
+}
+
+// Inicjalizacja
+loadQuestion();
+</script>
+</body>
+</html>
